@@ -1,373 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Wallet book</title>
-<meta name="claude:search" content="A shared address book for crypto wallets, laid out like a code host. Each person gets a folder, each wallet is a row with its chain, public address, note and last-updated time. Add, edit, search, filter by chain and copy addresses. Also known as a wallet list, address book or crypto wallet directory for friends.">
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<style>
-:root {
-  /* Layout: folders rail on the left, one file-browser card on the right; stacks on phones */
-  --bg: #f3f5f8;
-  --surface: #ffffff;
-  --surface-2: #eceff4;
-  --border: #d2d8e0;
-  --fg: #19212d;
-  --muted: #566175;
-  --accent: #0e7c72;
-  --accent-fg: #ffffff;
-  --accent-soft: #dcf2ef;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
-  --focus: #2b6fe0;
-  --btc: #b8730a;
-  --eth: #4c5fcb;
-  --sol: #8044c8;
-  --oth: #667185;
-  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e131a;
-    --surface: #151b24;
-    --surface-2: #1d2530;
-    --border: #2a3441;
-    --fg: #e5e9f0;
-    --muted: #93a0b4;
-    --accent: #38bdad;
-    --accent-fg: #06201c;
-    --accent-soft: #13332f;
-    --danger: #ff8a7d;
-    --danger-soft: #3a1b19;
-    --focus: #6aa3ff;
-    --btc: #e0a04a;
-    --eth: #8a9aee;
-    --sol: #b184ec;
-    --oth: #8d99ad;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0e131a;
-  --surface: #151b24;
-  --surface-2: #1d2530;
-  --border: #2a3441;
-  --fg: #e5e9f0;
-  --muted: #93a0b4;
-  --accent: #38bdad;
-  --accent-fg: #06201c;
-  --accent-soft: #13332f;
-  --danger: #ff8a7d;
-  --danger-soft: #3a1b19;
-  --focus: #6aa3ff;
-  --btc: #e0a04a;
-  --eth: #8a9aee;
-  --sol: #b184ec;
-  --oth: #8d99ad;
-  color-scheme: dark;
-}
-
-* { box-sizing: border-box; }
-body {
-  background: var(--bg);
-  color: var(--fg);
-  font: 14px/1.5 var(--font-ui);
-  min-height: 100%;
-}
-h1, h2 { margin: 0; text-wrap: balance; }
-button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.mono { font-family: var(--font-mono); font-size: 13px; }
-
-/* Top bar */
-claude-header {
-  --claude-color: var(--fg);
-  --claude-background: var(--surface-2);
-  --claude-radius: 6px;
-  --claude-height: 32px;
-  --claude-font-family: var(--font-ui);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-block: 10px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-.brand {
-  display: inline-flex; align-items: center; gap: 8px;
-  color: var(--fg); text-decoration: none; font-weight: 600; white-space: nowrap;
-}
-.brand svg { color: var(--accent); }
-.search {
-  flex: 1; min-width: 0; max-width: 420px; margin-left: auto;
-  display: flex; align-items: center; gap: 8px;
-  height: 32px; padding: 0 10px;
-  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
-  color: var(--muted);
-}
-.search:focus-within { border-color: var(--focus); }
-.search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; color: var(--fg); }
-.search input::placeholder { color: var(--muted); }
-
-/* Page */
-.wrap {
-  max-width: 1120px; margin: 0 auto;
-  padding-block: 20px 56px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-.layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; align-items: start; }
-.rail, .main { min-width: 0; }
-.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-
-/* Folder list */
-#folders { display: flex; flex-direction: column; gap: 2px; }
-.folder {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
-  padding: 6px 10px; border-radius: 6px;
-  color: var(--fg); text-decoration: none;
-}
-.folder:hover { background: var(--surface-2); }
-.folder[aria-current="page"] { background: var(--surface-2); font-weight: 600; }
-.folder svg { color: var(--muted); flex: none; }
-.folder .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.count {
-  flex: none; min-width: 22px; text-align: center; padding: 0 6px;
-  font-size: 12px; line-height: 18px; border-radius: 9px;
-  background: var(--border); color: var(--fg); font-variant-numeric: tabular-nums;
-}
-.folder-form { display: flex; gap: 8px; margin-top: 12px; }
-.folder-form input { flex: 1; min-width: 0; }
-
-/* Controls */
-input, select {
-  height: 32px; padding: 0 10px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
-}
-input:focus, select:focus { outline: 2px solid var(--focus); outline-offset: -1px; border-color: var(--focus); }
-input::placeholder { color: var(--muted); }
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 32px; padding: 0 12px; border-radius: 6px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  font-weight: 500; cursor: pointer; white-space: nowrap;
-}
-.btn:hover { border-color: var(--muted); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-.btn.primary:hover { filter: brightness(1.06); }
-.btn.danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.icon-btn {
-  display: inline-grid; place-items: center; width: 28px; height: 28px;
-  border-radius: 6px; border: 1px solid transparent; background: transparent;
-  color: var(--muted); cursor: pointer; text-decoration: none;
-}
-.icon-btn:hover { background: var(--surface-2); color: var(--fg); }
-.icon-btn.del:hover { color: var(--danger); }
-
-/* Path bar */
-.pathbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.pathbar h1 { font-size: 20px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.pathbar .dim { color: var(--muted); font-weight: 400; }
-.pathactions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.safe { margin: 8px 0 16px; color: var(--muted); font-size: 13px; }
-.status { margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
-.err { margin: 8px 0 0; color: var(--danger); font-size: 13px; }
-
-/* Cards */
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-.panel { padding: 16px; margin-bottom: 16px; }
-.panel h2 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.f { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.f.wide { grid-column: 1 / -1; }
-.f label { font-size: 13px; font-weight: 500; }
-.f .opt { color: var(--muted); font-weight: 400; }
-.f input, .f select { width: 100%; }
-.actions { display: flex; gap: 8px; margin-top: 14px; }
-
-.summary {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border);
-}
-#count { font-weight: 600; font-variant-numeric: tabular-nums; }
-#mix { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.bar { display: flex; width: 140px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--border); flex: none; }
-.bar span { display: block; height: 100%; }
-.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
-.filter { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--muted); }
-.filter select { height: 28px; }
-
-.thead, .row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.4fr) 84px 124px;
-  gap: 12px; align-items: center; padding: 10px 14px;
-}
-.thead { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); padding-block: 8px; }
-.row + .row { border-top: 1px solid var(--border); }
-.row:hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
-.c-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.wname { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wdir { color: var(--muted); font-weight: 400; }
-.chip {
-  flex: none; font-family: var(--font-mono); font-size: 11px; font-weight: 500;
-  padding: 1px 6px; border-radius: 4px; color: var(--c);
-  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  background: color-mix(in srgb, var(--c) 10%, transparent);
-}
-.addr {
-  min-width: 0; text-align: left; border: 0; background: transparent; padding: 2px 0;
-  font-family: var(--font-mono); font-size: 13px; cursor: pointer; color: var(--fg);
-  overflow-wrap: anywhere;
-}
-.addr:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
-.note { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
-.when { color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.acts { display: flex; justify-content: flex-end; gap: 2px; align-items: center; }
-.confirm { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; font-size: 13px; }
-.empty { padding: 36px 20px; text-align: center; color: var(--muted); }
-.empty strong { display: block; color: var(--fg); font-size: 15px; margin-bottom: 4px; }
-
-#toast {
-  position: fixed; left: 0; right: 0; bottom: 0; pointer-events: none;
-  display: flex; justify-content: center;
-  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-}
-#toast span {
-  background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 6px;
-  font-weight: 500; opacity: 0; transform: translateY(6px); transition: opacity .15s, transform .15s;
-}
-#toast.show span { opacity: 1; transform: none; }
-
-@media (max-width: 760px) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .fields { grid-template-columns: 1fr; }
-  .thead { display: none; }
-  .row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "name acts" "addr addr" "note note" "when when";
-    gap: 4px 8px;
-  }
-  .c-name { grid-area: name; }
-  .addr { grid-area: addr; }
-  .note { grid-area: note; }
-  .when { grid-area: when; font-size: 12px; }
-  .acts, .confirm { grid-area: acts; }
-  .confirm { grid-column: 1 / -1; grid-area: auto; justify-content: flex-start; }
-  .filter { margin-left: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #toast span { transition: none; }
-}
-</style>
-
-<claude-header>
-  <a class="brand" href="#all">
-    <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3H12a1 1 0 0 1 1 1v1.5"/><path d="M2 4.5V12a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 14 12V7a1.5 1.5 0 0 0-1.5-1.5h-9A1.5 1.5 0 0 1 2 4.5z"/><circle cx="11" cy="9.5" r=".6" fill="currentColor"/></svg>
-    Wallet book
-  </a>
-  <label class="search">
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
-    <span class="sr">Search wallets</span>
-    <input id="q" type="search" placeholder="Search names, addresses, notes" autocomplete="off">
-  </label>
-</claude-header>
-
-<div class="wrap">
-  <div class="layout">
-    <aside class="rail" aria-label="Folders">
-      <h2 class="eyebrow">Folders</h2>
-      <nav id="folders"></nav>
-      <form id="folder-form" class="folder-form" novalidate>
-        <label class="sr" for="folder-name">New folder name</label>
-        <input id="folder-name" maxlength="40" placeholder="Name a new folder" autocomplete="off">
-        <button class="btn" type="submit" id="folder-btn">Create</button>
-      </form>
-      <p id="folder-err" class="err" role="alert" hidden></p>
-    </aside>
-
-    <main class="main">
-      <div class="pathbar">
-        <h1 id="path"></h1>
-        <div class="pathactions">
-          <span id="folder-actions"></span>
-          <button class="btn primary" type="button" id="add-btn">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
-            Add wallet
-          </button>
-        </div>
-      </div>
-      <p class="safe">Public addresses only. Never enter a seed phrase, recovery phrase or private key.</p>
-      <p id="status" class="status" role="status" hidden></p>
-
-      <section id="panel" class="card panel" hidden aria-labelledby="wform-title">
-        <form id="wform" novalidate>
-          <h2 id="wform-title">Add a wallet</h2>
-          <div class="fields">
-            <div class="f">
-              <label for="f-owner">Folder</label>
-              <select id="f-owner"></select>
-            </div>
-            <div class="f">
-              <label for="f-chain">Chain</label>
-              <select id="f-chain">
-                <option value="btc">Bitcoin</option>
-                <option value="eth">Ethereum</option>
-                <option value="sol">Solana</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div class="f wide">
-              <label for="f-label">Name</label>
-              <input id="f-label" maxlength="60" placeholder="Cold storage" autocomplete="off">
-            </div>
-            <div class="f wide">
-              <label for="f-address">Public address</label>
-              <input id="f-address" class="mono" maxlength="120" placeholder="Paste the address people send funds to" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="f wide">
-              <label for="f-note">Note <span class="opt">optional</span></label>
-              <input id="f-note" maxlength="140" placeholder="What this wallet is for" autocomplete="off">
-            </div>
-          </div>
-          <p id="f-err" class="err" role="alert" hidden></p>
-          <div class="actions">
-            <button class="btn primary" type="submit" id="f-save">Save wallet</button>
-            <button class="btn" type="button" id="f-cancel">Cancel</button>
-          </div>
-        </form>
-      </section>
-
-      <section class="card" aria-label="Wallets">
-        <div class="summary">
-          <span id="count"></span>
-          <div id="mix"></div>
-          <label class="filter">Chain
-            <select id="chain-filter">
-              <option value="all">All chains</option>
-              <option value="btc">Bitcoin</option>
-              <option value="eth">Ethereum</option>
-              <option value="sol">Solana</option>
-              <option value="other">Other</option>
-            </select>
-          </label>
-        </div>
-        <div class="thead" aria-hidden="true">
-          <span>Name</span><span>Address</span><span>Note</span><span>Updated</span><span></span>
-        </div>
-        <div id="rows"></div>
-      </section>
-    </main>
-  </div>
-</div>
-<div id="toast" aria-live="polite"><span id="toast-text"></span></div>
-
-<script>
 (function () {
   'use strict';
 
@@ -430,7 +60,7 @@ input::placeholder { color: var(--muted); }
     view: 'all', q: '', chain: 'all',
     confirmed: { owners: false, wallets: false },
     slow: false, error: '',
-    canWrite: true, hasDb: false,
+    hasDb: false,
     expanded: {}, confirmDel: null, confirmFolder: null,
     editing: null, chainTouched: false
   };
@@ -478,10 +108,8 @@ input::placeholder { color: var(--muted); }
 
   function dbError(e) {
     var c = e && e.code;
-    if (c === 'invalid_argument' || c === 'not_granted') return 'You can view this list but not change it. Ask the page owner for Contributor access.';
-    if (c === 'quota_exceeded') return 'This list is full. Delete something before adding more.';
-    if (c === 'revoked') return 'This page lost its connection to the saved list. Reload to reconnect.';
-    return 'Could not save that. Check your connection and try again.';
+    if (c === 'quota_exceeded') return 'This browser is full for this site. Delete something before adding more.';
+    return 'Could not save that. The browser may be blocking storage for this page.';
   }
 
   var toastTimer;
@@ -547,7 +175,7 @@ input::placeholder { color: var(--muted); }
 
     var fa = $('#folder-actions');
     fa.replaceChildren();
-    if (state.view !== 'all' && ownerById(state.view) && state.canWrite) {
+    if (state.view !== 'all' && ownerById(state.view)) {
       var n = baseList().length;
       if (n === 0) {
         if (state.confirmFolder === state.view) {
@@ -597,8 +225,8 @@ input::placeholder { color: var(--muted); }
       acts = h('div', { class: 'acts' },
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Copy address of ' + w.label, title: 'Copy address', icon: ICON.copy, onclick: function () { copyText(w.address); } }),
         url ? h('a', { class: 'icon-btn', href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'View ' + w.label + ' on a block explorer', title: 'Open in block explorer', icon: ICON.link }) : null,
-        state.canWrite ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Edit ' + w.label, title: 'Edit', icon: ICON.edit, onclick: function () { openForm(w); } }) : null,
-        state.canWrite ? h('button', { class: 'icon-btn del', type: 'button', 'aria-label': 'Delete ' + w.label, title: 'Delete', icon: ICON.trash, onclick: function () { state.confirmDel = w.id; render(); } }) : null);
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Edit ' + w.label, title: 'Edit', icon: ICON.edit, onclick: function () { openForm(w); } }),
+        h('button', { class: 'icon-btn del', type: 'button', 'aria-label': 'Delete ' + w.label, title: 'Delete', icon: ICON.trash, onclick: function () { state.confirmDel = w.id; render(); } }));
     }
 
     var when = w.updatedAt || w.createdAt;
@@ -629,12 +257,12 @@ input::placeholder { color: var(--muted); }
       list.forEach(function (w) { rows.append(walletRow(w)); });
       return;
     }
-    if (!ready && !state.error) { rows.append(emptyBlock('Loading wallets', 'Fetching the saved list.')); return; }
+    if (!ready && !state.error) { rows.append(emptyBlock('Loading wallets', 'Reading the saved list.')); return; }
     if (state.error) { rows.append(emptyBlock('Could not load the list', 'Reload the page to try again.')); return; }
     if (!state.owners.length) {
       rows.append(emptyBlock('No folders yet', 'Create one folder per person, for example your name and your friend’s, using the box on the left.'));
     } else if (base.length === 0) {
-      rows.append(emptyBlock('This folder is empty', state.canWrite ? 'Use Add wallet to save the first address.' : 'Nothing has been added yet.'));
+      rows.append(emptyBlock('This folder is empty', 'Use Add wallet to save the first address.'));
     } else {
       rows.append(emptyBlock('No wallets match', 'Try a different search or switch the chain filter to All chains.'));
     }
@@ -643,10 +271,9 @@ input::placeholder { color: var(--muted); }
   function renderStatus() {
     var el = $('#status');
     var msg = '';
-    if (!state.hasDb) msg = 'Shared storage is not available in this view, so wallets cannot be saved or loaded.';
-    else if (state.error) msg = 'Could not load the saved list. Reload the page to try again.';
-    else if (!(state.confirmed.owners && state.confirmed.wallets) && state.slow) msg = 'Still trying to reach the saved list. What you see may be out of date.';
-    else if (!state.canWrite) msg = 'You have view-only access. Ask the page owner for Contributor access to add wallets.';
+    if (!state.hasDb) msg = 'This browser will not let the page save data. Turn off private browsing, or allow site data for this page, then reload.';
+    else if (state.error) msg = 'Could not read the saved list. Reload the page to try again.';
+    else if (!(state.confirmed.owners && state.confirmed.wallets) && state.slow) msg = 'Still loading the saved list. What you see may be out of date.';
     el.hidden = !msg; el.textContent = msg;
   }
 
@@ -676,7 +303,7 @@ input::placeholder { color: var(--muted); }
     renderRows(list, base);
     renderStatus();
     syncOwnerOptions();
-    var can = state.canWrite && state.hasDb;
+    var can = state.hasDb;
     $('#add-btn').disabled = !can;
     $('#folder-btn').disabled = !can;
     $('#folder-name').disabled = !can;
@@ -792,7 +419,7 @@ input::placeholder { color: var(--muted); }
     } catch (err) {
       showErr('#folder-err', dbError(err));
     } finally {
-      btn.disabled = !state.canWrite;
+      btn.disabled = false;
     }
   }
 
@@ -836,7 +463,115 @@ input::placeholder { color: var(--muted); }
     if (e.key === 'Escape' && !$('#panel').hidden) closeForm();
   });
 
-  /* ---------- storage ---------- */
+  /* ---------- storage: browser local storage ----------
+     Keeps the same shape the page was written for: db.collection(name).onSnapshot(fn, onErr)
+     and db.doc('collection/id').set() / .update() / .delete().                 */
+  var STORE_KEY = 'walletbook.v1';
+  var COLLECTIONS = { owners: true, wallets: true };
+
+  function readStore() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) { throw { code: 'blocked' }; }
+    var data = null;
+    if (raw) { try { data = JSON.parse(raw); } catch (e) { data = null; } }
+    if (!data || typeof data !== 'object') data = {};
+    if (!data.owners || typeof data.owners !== 'object') data.owners = {};
+    if (!data.wallets || typeof data.wallets !== 'object') data.wallets = {};
+    return data;
+  }
+  function writeStore(data) {
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+    catch (e) { throw { code: (e && (e.name === 'QuotaExceededError' || e.code === 22)) ? 'quota_exceeded' : 'blocked' }; }
+  }
+
+  function localDb() {
+    var listeners = { owners: [], wallets: [] };
+    var pending = {};
+
+    function snapshot(name) {
+      var coll = readStore()[name];
+      return {
+        docs: Object.keys(coll).map(function (id) {
+          return { id: id, data: function () { return Object.assign({}, coll[id]); } };
+        }),
+        metadata: { fromCache: false }
+      };
+    }
+    function emitNow(name) {
+      var snap;
+      try { snap = snapshot(name); } catch (e) { return; }
+      listeners[name].slice().forEach(function (fn) { fn(snap); });
+    }
+    function emitLater(name) {
+      clearTimeout(pending[name]);
+      pending[name] = setTimeout(function () { emitNow(name); }, 0);
+    }
+
+    // Another tab changed the list: show the new state here too.
+    window.addEventListener('storage', function (e) {
+      if (e.key !== STORE_KEY && e.key !== null) return;
+      Object.keys(listeners).forEach(emitLater);
+    });
+
+    return {
+      collection: function (name) {
+        return {
+          onSnapshot: function (fn, onErr) {
+            if (!listeners[name]) { if (onErr) onErr({ code: 'invalid_argument' }); return function () {}; }
+            listeners[name].push(fn);
+            try { fn(snapshot(name)); } catch (e) { if (onErr) onErr(e); }
+            return function () {
+              var i = listeners[name].indexOf(fn);
+              if (i > -1) listeners[name].splice(i, 1);
+            };
+          }
+        };
+      },
+      doc: function (path) {
+        var parts = String(path).split('/');
+        var name = parts[0], id = parts[1];
+        if (parts.length !== 2 || !COLLECTIONS[name] || !id) {
+          return { set: fail, update: fail, delete: fail };
+        }
+        function fail() { return Promise.reject({ code: 'invalid_argument' }); }
+        function write(mutate) {
+          return new Promise(function (resolve, reject) {
+            var data;
+            try { data = readStore(); } catch (e) { reject(e); return; }
+            mutate(data);
+            try { writeStore(data); } catch (e) { reject(e); return; }
+            emitLater(name);
+            resolve();
+          });
+        }
+        return {
+          set: function (obj) {
+            return write(function (data) { data[name][id] = Object.assign({}, obj); });
+          },
+          update: function (obj) {
+            return write(function (data) {
+              if (!data[name][id]) throw { code: 'revoked' };
+              data[name][id] = Object.assign({}, data[name][id], obj);
+            });
+          },
+          delete: function () {
+            return write(function (data) { delete data[name][id]; });
+          }
+        };
+      }
+    };
+  }
+
+  function storageWorks() {
+    try {
+      var probe = STORE_KEY + '.probe';
+      window.localStorage.setItem(probe, '1');
+      window.localStorage.removeItem(probe);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- start ---------- */
   function start() {
     readHash();
     var timer = setTimeout(function () {
@@ -849,35 +584,31 @@ input::placeholder { color: var(--muted); }
     function onErr(e) { clearTimeout(timer); state.error = (e && e.code) || 'error'; render(); }
 
     db.collection('owners').onSnapshot(function (snap) {
+      clearTimeout(timer);
       state.owners = docs(snap).filter(function (o) { return typeof o.name === 'string'; });
-      if (!snap.metadata.fromCache) state.confirmed.owners = true;
+      state.confirmed.owners = true;
       render();
     }, onErr);
     db.collection('wallets').onSnapshot(function (snap) {
+      clearTimeout(timer);
       state.wallets = docs(snap).filter(function (w) { return typeof w.address === 'string' && typeof w.label === 'string'; });
-      if (!snap.metadata.fromCache) state.confirmed.wallets = true;
+      state.confirmed.wallets = true;
       render();
     }, onErr);
   }
 
-  async function boot() {
-    try {
-      var c = window.claude;
-      if (c && c.use) {
-        db = await c.use('db');
-        var user = await c.use('user');
-        if (user && user.can) {
-          try { if ((await user.can('data.write')) === false) state.canWrite = false; } catch (e) {}
-        }
-      }
-    } catch (e) { db = null; }
+  function boot() {
+    if (storageWorks()) {
+      db = localDb();
+    } else {
+      db = null;
+      state.confirmed.owners = true;
+      state.confirmed.wallets = true;
+    }
     state.hasDb = !!db;
-    if (!db) { state.confirmed.owners = true; state.confirmed.wallets = true; readHash(); return; }
-    start();
+    render();
+    if (db) start();
   }
-  render();
+
   boot();
 })();
-</script>
-
-</body></html>
