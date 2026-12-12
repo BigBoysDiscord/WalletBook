@@ -171,7 +171,7 @@
   function renderPath() {
     var p = $('#path');
     var cur = state.view === 'all' ? 'everyone' : ownerName(state.view);
-    p.replaceChildren(h('span', { class: 'dim', text: 'wallet-book / ' }), cur);
+    p.replaceChildren(h('span', { class: 'dim', text: 'Wallet book / ' }), cur);
 
     var fa = $('#folder-actions');
     fa.replaceChildren();
